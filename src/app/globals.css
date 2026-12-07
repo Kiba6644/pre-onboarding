@@ -1,0 +1,208 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg: #FAF8F5;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F4F1EA;
+    --color-ink: #16181D;
+    --color-ink-muted: #5A606E;
+    --color-ink-faint: #9BA2B0;
+    --color-border: #E4E0D8;
+    --color-border-subtle: #EFECE6;
+    --color-primary: #0E4E4D;
+    --color-primary-hover: #093938;
+    --color-primary-light: #E6F2F1;
+    --color-primary-fg: #FFFFFF;
+    --color-accent: #D97706;
+    --color-accent-hover: #B45309;
+    --color-accent-light: #FEF3C7;
+    --color-accent-fg: #FFFFFF;
+
+    --font-serif: "Instrument Serif", "Fraunces", Georgia, Cambria, serif;
+    --font-sans: "Instrument Sans", "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "JetBrains Mono", "Geist Mono", monospace;
+  }
+
+  [data-theme="dark"], .dark {
+    --color-bg: #111418;
+    --color-surface: #181C24;
+    --color-surface-subtle: #212631;
+    --color-ink: #F3F4F6;
+    --color-ink-muted: #9CA3AF;
+    --color-ink-faint: #6B7280;
+    --color-border: #2D3340;
+    --color-border-subtle: #252A35;
+    --color-primary: #14B8A6;
+    --color-primary-hover: #0D9488;
+    --color-primary-light: #163635;
+    --color-primary-fg: #FFFFFF;
+    --color-accent: #F59E0B;
+    --color-accent-hover: #D97706;
+    --color-accent-light: #352814;
+    --color-accent-fg: #FFFFFF;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.025em;
+    font-weight: 600;
+  }
+
+  .font-serif-heading {
+    font-family: var(--font-sans);
+    letter-spacing: -0.025em;
+    font-weight: 600;
+  }
+
+  code, pre, .font-numeric {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Restrained Editorial Components */
+.card-paper {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+}
+
+.card-paper-subtle {
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+}
+
+.hairline-border {
+  border-color: var(--color-border);
+}
+
+.table-dense th {
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface-subtle);
+}
+
+.table-dense td {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--color-ink);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+/* Custom scrollbar for dense tables and reading rails */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-faint);
+}
+
+/* 3D & Micro-animation utilities */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(20, 184, 166, 0);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes shimmerSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-stagger-1 {
+  animation-delay: 0.06s;
+}
+
+.animate-stagger-2 {
+  animation-delay: 0.12s;
+}
+
+.animate-stagger-3 {
+  animation-delay: 0.18s;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4s ease-in-out infinite;
+}
+
+.glow-active {
+  animation: pulseGlow 2.5s infinite;
+}
+
+.shimmer-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-sweep::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 100%
+  );
+  animation: shimmerSlide 3s infinite;
+}

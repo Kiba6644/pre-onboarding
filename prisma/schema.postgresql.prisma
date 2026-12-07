@@ -1,0 +1,424 @@
+// PostgreSQL Production Schema variant for Pre-Onboarding Training Portal
+// Used when deploying to Docker / Kubernetes / Managed Postgres (AWS RDS, Neon, Supabase)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  branding    Json     // { logoUrl, darkLogoUrl, faviconUrl, primaryColor, accentColor, heroImageUrl, tagline }
+  settings    Json     // { passMark, maxAttempts, timeLimitSec, requiredDocumentTypes, terminologyLabels, autoGateOfferLetterOnPass, emailTemplates }
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users         User[]
+  jobTracks     JobTrack[]
+  modules       Module[]
+  assessments   Assessment[]
+  documentTypes DocumentType[]
+  auditLogs     AuditLog[]
+  emailLogs     EmailLog[]
+
+  @@index([slug])
+  @@index([status])
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  companyId          String?
+  email              String
+  name               String
+  phone              String?
+  role               String    @default("USER")
+  jobTrackId         String?
+  candidateId        String?
+  joiningDate        DateTime?
+  passwordHash       String
+  mustChangePassword Boolean   @default(true)
+  status             String    @default("ACTIVE")
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  createdBy          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  company            Company?            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  jobTrack           JobTrack?           @relation(fields: [jobTrackId], references: [id], onDelete: SetNull)
+  lessonProgress     LessonProgress[]
+  attempts           Attempt[]
+  attemptResets      AttemptReset[]      @relation("UserResets")
+  conductedResets    AttemptReset[]      @relation("ResetAuthor")
+  documents          CandidateDocument[]
+  offerLetters       OfferLetter[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  sessions           Session[]
+
+  @@unique([companyId, email])
+  @@index([companyId, role])
+  @@index([companyId, status])
+  @@index([jobTrackId])
+  @@index([email])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model JobTrack {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  users        User[]
+  moduleTracks ModuleTrack[]
+  assessments  Assessment[]
+
+  @@index([companyId, archived])
+}
+
+model Module {
+  id          String   @id @default(cuid())
+  companyId   String
+  title       String
+  description String
+  category    String   @default("TRAINING_MATERIAL")
+  coverUrl    String?
+  status      String   @default("DRAFT")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  lessons      Lesson[]
+  moduleTracks ModuleTrack[]
+
+  @@index([companyId, status])
+}
+
+model ModuleTrack {
+  id         String   @id @default(cuid())
+  moduleId   String
+  jobTrackId String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  module   Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  jobTrack JobTrack @relation(fields: [jobTrackId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, jobTrackId])
+  @@index([jobTrackId, sortOrder])
+}
+
+model Lesson {
+  id           String   @id @default(cuid())
+  moduleId     String
+  type         String
+  title        String
+  source       String   @default("UPLOAD")
+  urlOrFileKey String?
+  content      String?
+  durationSec  Int?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  module         Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lessonProgress LessonProgress[]
+
+  @@index([moduleId, sortOrder])
+}
+
+model LessonProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  status      String    @default("NOT_STARTED")
+  positionSec Float     @default(0)
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, status])
+}
+
+model Assessment {
+  id           String   @id @default(cuid())
+  companyId    String
+  jobTrackId   String
+  title        String
+  instructions String?
+  passMark     Float    @default(85.0)
+  maxAttempts  Int      @default(5)
+  timeLimitSec Int?
+  drawConfig   Json
+  showAnswers  Boolean  @default(true)
+  status       String   @default("DRAFT")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company   Company    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  jobTrack  JobTrack   @relation(fields: [jobTrackId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  Attempt[]
+
+  @@index([companyId, jobTrackId])
+  @@index([status])
+}
+
+model Question {
+  id             String   @id @default(cuid())
+  assessmentId   String
+  type           String
+  prompt         String
+  options        Json?
+  correctAnswer  Json?
+  rubric         Json?
+  modelAnswer    String?
+  maxPoints      Float    @default(1.0)
+  maxDurationSec Int?
+  explanation    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  answers    Answer[]
+
+  @@index([assessmentId, type])
+}
+
+model Attempt {
+  id           String    @id @default(cuid())
+  userId       String
+  assessmentId String
+  number       Int
+  status       String    @default("IN_PROGRESS")
+  startedAt    DateTime  @default(now())
+  submittedAt  DateTime?
+  scorePct     Float?
+  passed       Boolean   @default(false)
+  durationSec  Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessment Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  questions  AttemptQuestion[]
+  answers    Answer[]
+
+  @@index([userId, assessmentId])
+  @@index([status])
+}
+
+model AttemptQuestion {
+  id              String @id @default(cuid())
+  attemptId       String
+  questionId      String
+  order           Int
+  shuffledOptions Json?
+
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId, order])
+}
+
+model Answer {
+  id             String    @id @default(cuid())
+  attemptId      String
+  questionId     String
+  response       Json?
+  audioFileKey   String?
+  transcript     String?
+  score          Float?
+  maxScore       Float     @default(1.0)
+  aiResult       Json?
+  aiMeta         Json?
+  overriddenBy   String?
+  overrideReason String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+}
+
+model AttemptReset {
+  id                    String   @id @default(cuid())
+  userId                String
+  resetBy               String
+  previousAttemptsCount Int
+  reason                String
+  createdAt             DateTime @default(now())
+
+  user   User @relation("UserResets", fields: [userId], references: [id], onDelete: Cascade)
+  author User @relation("ResetAuthor", fields: [resetBy], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model DocumentType {
+  id        String   @id @default(cuid())
+  companyId String
+  key       String
+  label     String
+  required  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  company   Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documents CandidateDocument[]
+
+  @@unique([companyId, key])
+}
+
+model CandidateDocument {
+  id             String    @id @default(cuid())
+  userId         String
+  documentTypeId String
+  fileKey        String
+  fileName       String
+  fileSize       Int
+  mimeType       String
+  status         String    @default("NOT_UPLOADED")
+  reviewedBy     String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, documentTypeId])
+  @@index([status])
+}
+
+model OfferLetter {
+  id             String    @id @default(cuid())
+  userId         String
+  fileKey        String
+  fileName       String
+  fileSize       Int
+  version        Int       @default(1)
+  uploadedBy     String
+  uploadedAt     DateTime  @default(now())
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailLog {
+  id           String    @id @default(cuid())
+  companyId    String?
+  toEmail      String
+  subject      String
+  templateType String
+  status       String    @default("SENT")
+  error        String?
+  sentAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, status])
+  @@index([toEmail])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("INFO")
+  read      Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  companyId  String?
+  userId     String?
+  actorEmail String
+  action     String
+  entityType String
+  entityId   String?
+  details    Json
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, action])
+  @@index([actorEmail])
+  @@index([createdAt])
+}
+
+model JobQueue {
+  id          String    @id @default(cuid())
+  type        String
+  payload     Json
+  status      String    @default("PENDING")
+  retries     Int       @default(0)
+  maxRetries  Int       @default(3)
+  error       String?
+  lockedAt    DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, type])
+}
