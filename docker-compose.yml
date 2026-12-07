@@ -11,7 +11,7 @@ services:
       - "3000:3000"
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/pre_onboarding?schema=public
-      - SESSION_SECRET=production-secure-pre-onboarding-session-secret-key-32-chars
+      - SESSION_SECRET=${SESSION_SECRET}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - GEMINI_MODEL=gemini-1.5-flash
       - EMAIL_PROVIDER=console
